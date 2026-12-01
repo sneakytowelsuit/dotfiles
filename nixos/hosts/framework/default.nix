@@ -1,7 +1,7 @@
 # Framework Laptop 13 Pro (Intel Core Ultra Series 3).
 # Only what is specific to this machine lives here; shared setup comes from
 # ../../modules.
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   imports = [
@@ -25,6 +25,10 @@
   };
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # 6.18 LTS lacks the Framework 13 Pro mic-boost fix (commit 67c738152207,
+  # Linux 7.1+), so the internal mic clips into noise; follow the latest kernel.
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   hardware.cpu.intel.npu.enable = true;
 
   # Fingerprint reader: adds itself to sudo, polkit and login after the YubiKey.
@@ -38,12 +42,20 @@
   home-manager.users.austin = {
     home.stateVersion = "26.05";
 
-    # Framework 13 Pro speaker tuning; keep this hardware-specific preset here.
+    # Framework 13 Pro speaker and mic tuning; keep these hardware-specific
+    # presets here. The mic preset expects low hardware mic gain (Internal Mic
+    # Boost 0, Capture about -6 dB); set the source volume to land there.
     # Home Manager installs EasyEffects and starts it with the graphical session.
     services.easyeffects = {
       enable = true;
-      preset.output = "FW13PRO";
-      extraPresets.FW13PRO = builtins.fromJSON (builtins.readFile ./FW13PRO.json);
+      preset = {
+        output = "FW13PRO";
+        input = "FW13PRO-mic";
+      };
+      extraPresets = {
+        FW13PRO = builtins.fromJSON (builtins.readFile ./FW13PRO.json);
+        FW13PRO-mic = builtins.fromJSON (builtins.readFile ./FW13PRO-mic.json);
+      };
     };
   };
 }
