@@ -2,6 +2,7 @@
 # the GDM login screen (it lists every installed session), sound and
 # printing. Keyboard behaviour is in keyboard.nix; the desktops themselves
 # live in gnome.nix, hyprland.nix, ...
+{ pkgs, ... }:
 {
   services.displayManager.gdm.enable = true;
 
@@ -18,4 +19,5 @@
   };
 
   programs.firefox.enable = true;
+  environment.systemPackages = with pkgs; [ google-chrome ];
 }
