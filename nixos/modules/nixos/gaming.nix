@@ -1,0 +1,99 @@
+# Gaming: Steam with Proton-GE, Gamescope, GameMode, MangoHud, controllers,
+# and optionally emulators. The per-user side (Steam launch options) is in
+# modules/home/gaming.nix.
+#
+# Per game, in Steam → Properties → General → Launch Options, or declared in
+# the host with `dotfiles.gaming.steam.launchOptions`:
+#   gamemoderun %command%            CPU governor to performance, X3D-friendly niceness
+#   mangohud %command%               FPS/frametime/temps overlay (Shift+F12 toggles)
+#   gamescope -f -W 2560 -H 1440 -r 165 -- %command%
+#                                    run inside Gamescope (fixes odd fullscreen/HDR games)
+#   PROTON_ENABLE_WAYLAND=1 %command%   Proton-GE's native Wayland driver
+# Proton-GE: Steam → Settings → Compatibility → "GE-Proton" as the default,
+# or per game under Properties → Compatibility.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.dotfiles.gaming;
+in
+{
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      programs.steam = {
+        enable = true;
+        # Proton-GE, kept up to date by nixpkgs (no ProtonUp needed).
+        extraCompatPackages = [ pkgs.proton-ge-bin ];
+        # Firewall: stream to/from other Steam clients and copy game files
+        # from other PCs on the LAN instead of downloading them again.
+        remotePlay.openFirewall = true;
+        localNetworkGameTransfers.openFirewall = true;
+        # "Steam (Gamescope)" on the login screen: Steam Big Picture in its own
+        # Gamescope session, console-style, for the couch.
+        gamescopeSession.enable = true;
+        protontricks.enable = true; # winetricks for a Proton game's prefix
+      };
+
+      # Gamescope, Valve's micro-compositor: run a game at a fixed resolution,
+      # with upscaling, frame limits or HDR, independent of the desktop.
+      programs.gamescope.enable = true;
+
+      # GameMode: games started with `gamemoderun` (or that ask for it) get the
+      # performance CPU governor and a higher priority while they run.
+      programs.gamemode = {
+        enable = true;
+        settings = {
+          general = {
+            renice = 10;
+            inhibit_screensaver = 1;
+          };
+          # Notify when GameMode turns on/off, so it's visible that it worked.
+          custom = {
+            start = "${pkgs.libnotify}/bin/notify-send 'GameMode on'";
+            end = "${pkgs.libnotify}/bin/notify-send 'GameMode off'";
+          };
+        };
+      };
+      # renice needs the gamemode group.
+      users.users.austin.extraGroups = [ "gamemode" ];
+
+      # Controllers: udev rules for Switch Pro, PlayStation, 8BitDo, ... (Steam
+      # brings its own for Valve hardware and Xbox pads).
+      services.udev.packages = [ pkgs.game-devices-udev-rules ];
+      hardware.uinput.enable = true; # Steam Input's virtual controllers
+      hardware.bluetooth.enable = true; # wireless pads
+
+      environment.systemPackages = [ pkgs.mangohud ]; # in-game overlay: `mangohud %command%`
+    })
+
+    (lib.mkIf cfg.emulators.enable {
+      environment.systemPackages = with pkgs; [
+        # RetroArch with cores for the older systems.
+        (retroarch.withCores (
+          cores: with cores; [
+            mesen # NES
+            snes9x # SNES
+            genesis-plus-gx # Mega Drive, Master System, Game Gear
+            mgba # Game Boy, Color, Advance
+            mupen64plus # N64
+            beetle-psx-hw # PS1 (Vulkan renderer)
+            flycast # Dreamcast
+          ]
+        ))
+        # Standalone emulators: better than their RetroArch cores.
+        dolphin-emu # GameCube, Wii
+        pcsx2 # PS2
+        rpcs3 # PS3
+        ppsspp # PSP
+        melonds # DS
+        azahar # 3DS
+        cemu # Wii U
+        ryubing # Switch
+      ];
+    })
+  ];
+}

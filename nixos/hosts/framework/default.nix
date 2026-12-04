@@ -1,6 +1,6 @@
 # Framework Laptop 13 Pro (Intel Core Ultra Series 3).
 # Only what is specific to this machine lives here; shared setup comes from
-# ../../modules.
+# ../../modules, switched on below.
 { inputs, pkgs, ... }:
 
 {
@@ -8,15 +8,33 @@
     ./hardware-configuration.nix
     inputs.nixos-hardware.nixosModules.framework-intel-core-ultra-series3
 
-    ../../modules/nixos/base.nix
-    ../../modules/nixos/desktop.nix
-    ../../modules/nixos/keyboard.nix
-    ../../modules/nixos/gnome.nix
-    ../../modules/nixos/hyprland.nix
-    ../../modules/nixos/kdeconnect.nix
-    ../../modules/nixos/yubikey.nix
-    ../../modules/nixos/users/austin.nix
+    ../../modules/nixos
   ];
+
+  # This machine's slices of the repo (all switches: modules/nixos/options.nix).
+  dotfiles = {
+    desktop = {
+      hyprland.enable = true;
+      gnome.enable = true; # fallback session
+    };
+    hardware.yubikey.enable = true;
+    keyboard.capsEscCtrl.enable = true;
+    kdeconnect.enable = true;
+
+    dev = {
+      emacs.enable = true;
+      vscode.enable = true;
+      agents.enable = true;
+    };
+    apps = {
+      bitwarden.enable = true;
+      discord.enable = true;
+      zoom.enable = true;
+      mouseless.enable = true;
+    };
+
+    cursor.size = 10; # the panel runs at 2x
+  };
 
   boot.loader.systemd-boot = {
     enable = true;

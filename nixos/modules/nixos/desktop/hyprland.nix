@@ -1,9 +1,17 @@
 # Hyprland session (system side). The per-user config — keybindings, the
-# Noctalia shell, wlr-which-key — is in modules/home/hyprland.nix, which turns
-# itself on only for hosts that import this file.
-{ pkgs, ... }:
-
+# Noctalia shell, wlr-which-key — is in modules/home/hyprland.nix; both turn on
+# with `dotfiles.desktop.hyprland.enable`.
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+lib.mkIf config.dotfiles.desktop.hyprland.enable {
+  # GDM is the login screen; it lists every installed session.
+  services.displayManager.gdm.enable = true;
+
   # Installs Hyprland, adds a "Hyprland" entry to GDM's session menu, and sets
   # up its xdg-desktop-portal (screen sharing, screenshots).
   programs.hyprland.enable = true;

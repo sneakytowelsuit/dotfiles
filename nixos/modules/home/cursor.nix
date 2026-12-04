@@ -1,4 +1,4 @@
-# The mouse cursor, in every session (GNOME and Hyprland).
+# The mouse cursor, in every session (GNOME, Hyprland and Plasma).
 #
 # Bibata Modern Classic: a large black arrow with a white outline, so it stays
 # easy to find on light and dark backgrounds, and a full set of shapes (pointing
@@ -11,12 +11,13 @@
 # them together. Other themes in nixpkgs: bibata-cursors has Modern-Ice (white)
 # and Original-Classic/Ice variants too; catppuccin-cursors, rose-pine-cursor,
 # capitaine-cursors and vimix-cursors are alternatives. The size is in logical
-# pixels; the laptop panel runs at 2x, so 32 is 64 real pixels.
-{ pkgs, ... }:
+# pixels, set per host with `dotfiles.cursor.size` (the laptop's 2x panel uses
+# 10, i.e. 20 real pixels).
+{ osConfig, pkgs, ... }:
 
 let
   name = "Bibata-Modern-Classic";
-  size = 10;
+  size = osConfig.dotfiles.cursor.size;
 in
 {
   home.pointerCursor = {

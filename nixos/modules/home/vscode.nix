@@ -1,6 +1,11 @@
-{ pkgs, ... }:
-
 {
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
+
+lib.mkIf osConfig.dotfiles.dev.vscode.enable {
   home.packages = with pkgs; [
     nixd
     nixfmt

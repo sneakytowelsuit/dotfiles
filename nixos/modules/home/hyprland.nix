@@ -6,8 +6,8 @@
 # dropped in 0.57). Like Doom's Elisp, it's kept as real .lua files in ./hypr
 # and Nix only wires them in. Edit them, rebuild, and Hyprland reloads itself.
 #
-# This module is shared by every host but only turns on where the system
-# config enables Hyprland (modules/nixos/hyprland.nix). `osConfig` is that
+# This module is shared by every host but only turns on with
+# `dotfiles.desktop.hyprland.enable` (system side: modules/nixos/desktop/hyprland.nix). `osConfig` is that
 # NixOS config, which Home Manager passes in because it runs as a NixOS module.
 {
   lib,
@@ -49,7 +49,7 @@ let
     key: desc: bind: cmd:
     item key "${desc}  (${bind})" cmd;
 in
-lib.mkIf osConfig.programs.hyprland.enable {
+lib.mkIf osConfig.dotfiles.desktop.hyprland.enable {
   wayland.windowManager.hyprland = {
     enable = true;
     # The NixOS module installs Hyprland and its portal system-wide; don't
@@ -88,7 +88,10 @@ lib.mkIf osConfig.programs.hyprland.enable {
     hash = "sha256-BHo7glMjORE5IPRPTfScJ4QBXqiu/+Ga7oruH6rHYms=";
     stripRoot = false;
     # frame.work's CDN rejects curl's default User-Agent.
-    curlOptsList = [ "-A" "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0" ];
+    curlOptsList = [
+      "-A"
+      "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
+    ];
   };
 
   programs.noctalia = {
@@ -104,8 +107,17 @@ lib.mkIf osConfig.programs.hyprland.enable {
         launch_apps_as_systemd_services = true;
       };
       bar.default = {
-        start = [ "launcher" "cpu" "ram" "temp" ];
-        center = [ "workspaces" "clock" "active_window" ];
+        start = [
+          "launcher"
+          "cpu"
+          "ram"
+          "temp"
+        ];
+        center = [
+          "workspaces"
+          "clock"
+          "active_window"
+        ];
         end = [
           "media"
           "tray"
@@ -127,7 +139,10 @@ lib.mkIf osConfig.programs.hyprland.enable {
         builtin = "Dracula";
         mode = "dark";
         wallpaper_scheme = "vibrant";
-        templates.builtin_ids = [ "ghostty" "hyprland" ];
+        templates.builtin_ids = [
+          "ghostty"
+          "hyprland"
+        ];
       };
       widget = {
         clock.format = "{:%-I:%M %p}";
