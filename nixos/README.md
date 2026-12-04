@@ -16,12 +16,28 @@ sudo ln -s ~/Development/dotfiles/nixos /etc/nixos   # move any existing /etc/ni
 
 The explicit form still works anywhere: `sudo nixos-rebuild switch --flake ~/Development/dotfiles/nixos#framework` (or `#battlestation`).
 
+### With nh
+
+[nh](https://github.com/nix-community/nh) is installed on every machine and already knows where the flake is (`programs.nh.flake` in `modules/nixos/base.nix`), so no `--flake` and no `sudo`:
+
+```sh
+nh os switch            # build, list package changes, switch
+nh os switch --ask      # ...and wait for y/n before switching
+nh os switch --update   # update flake.lock first (the "Update packages" step below in one go)
+nh os boot              # apply at next boot instead
+nh search <name>        # search nixpkgs
+```
+
+It picks the configuration by hostname, like `nixos-rebuild`. Old generations are cleaned weekly by `nh clean` (keeps the newest 10, plus anything from the last 30 days).
+
 ## Update packages
 
 ```sh
 nix flake update --flake ~/Development/dotfiles/nixos   # bumps flake.lock
 sudo nixos-rebuild switch
 ```
+
+or both at once: `nh os switch --update`. `flake.lock` is shared, so after pushing an update the other machine gets the same versions with `git pull` and a rebuild.
 
 Commit `flake.lock` afterwards; it records the exact versions the system was built from. Run `nix fmt` to format all `.nix` files.
 
@@ -113,7 +129,7 @@ The desktop has a fresh NixOS 26.11 install. The repo's `hosts/battlestation/har
    ```
    This downloads several GB (Plasma, Steam, ROCm, the kernel) and compiles a few things (Doom Emacs packages, rpcs3, a couple of RetroArch cores). `boot` rather than `switch`: the kernel, display manager and desktop all change, so start clean.
 5. **Reboot.** You land on SDDM; pick **Plasma (Wayland)** (or **Steam (Gamescope)** for a console-style Big Picture session).
-6. **Point `/etc/nixos` at the repo**, so plain `sudo nixos-rebuild switch` works from now on:
+6. **Point `/etc/nixos` at the repo**, so plain `sudo nixos-rebuild switch` works from now on (`nh os switch` works either way):
    ```sh
    sudo mv /etc/nixos /etc/nixos.installer
    sudo ln -s ~/Development/dotfiles/nixos /etc/nixos

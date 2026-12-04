@@ -55,8 +55,9 @@ Flake inputs: nixpkgs (nixos-unstable), nixos-hardware, home-manager (master), n
    - For each host (`framework`, `battlestation`): `nix eval --json .#nixosConfigurations.<host>.config.warnings` and `…config.home-manager.users.austin.warnings` should both be `[]`.
    - `nix build --no-link --print-out-paths .#nixosConfigurations.<host>.config.system.build.toplevel` (battlestation builds anywhere; only switching to it is blocked while its hardware config is the placeholder)
    - `nix store diff-closures /run/current-system <out>` shows what will change.
-5. **The agent cannot run `sudo`:** it needs Austin's password, YubiKey or fingerprint. Ask him to run `! sudo nixos-rebuild switch`. `/etc/nixos` is a symlink to `~/Development/dotfiles/nixos`, so the bare command builds this repo's `framework` configuration, chosen by hostname. The explicit `--flake ~/Development/dotfiles/nixos#framework` form also works.
-6. Commit messages end with a `Co-Authored-By` line. git identity is set by Home Manager (`modules/home/git.nix`).
+5. **nh** (`programs.nh` in `base.nix`) is the friendlier way to rebuild: `nh os switch` (flake path preset, asks for sudo itself, shows package changes). Both `nh` and `nixos-rebuild` are wrapped to kill nixd's lock-holding workers first. GC is `programs.nh.clean` (keep 10 generations / 30 days), not `nix.gc`.
+6. **The agent cannot run `sudo`:** it needs Austin's password, YubiKey or fingerprint. Ask him to run `! sudo nixos-rebuild switch`. `/etc/nixos` is a symlink to `~/Development/dotfiles/nixos`, so the bare command builds this repo's `framework` configuration, chosen by hostname. The explicit `--flake ~/Development/dotfiles/nixos#framework` form also works.
+7. Commit messages end with a `Co-Authored-By` line. git identity is set by Home Manager (`modules/home/git.nix`).
 
 ## What happened (in order)
 

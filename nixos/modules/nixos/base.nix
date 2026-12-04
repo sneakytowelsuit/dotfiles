@@ -7,6 +7,9 @@
   ...
 }:
 
+let
+  killNixdWorkers = "${pkgs.procps}/bin/pkill -KILL -f '(^|/)nixd-attrset-eval( |$)' || true";
+in
 {
   # Adds this repo's own packages (pkgs/) to `pkgs`. Home Manager shares this
   # pkgs (useGlobalPkgs), so they're available there too.
@@ -25,10 +28,25 @@
       "doom-emacs-unstraightened.cachix.org-1:O5oOlRPnmQEvVaFyuMTmthCEooHbrg54WgSLR07tmg4="
     ];
   };
-  nix.gc = {
-    automatic = true;
-    dates = "daily";
-    options = "--delete-older-than 30d";
+  # nh: a friendlier front end for rebuilds (live build progress, a list of
+  # package changes before switching, sudo only for the final step).
+  #   nh os switch            build, show what changes, switch
+  #   nh os switch --ask      ...and wait for y/n first
+  #   nh os switch --update   `nix flake update` first: the whole update in one go
+  #   nh os boot | test | build
+  #   nh search <name>        search nixpkgs
+  # `nixos-rebuild` keeps working as before.
+  programs.nh = {
+    enable = true;
+    # The checkout, wherever it is; same place /etc/nixos links to.
+    flake = "${config.users.users.austin.home}/Development/dotfiles/nixos";
+    # Weekly garbage collection. Keeps the newest 10 generations however old
+    # they are, so there's always something to roll back to, plus anything
+    # from the last 30 days. (Replaces nix.gc, which only went by age.)
+    clean = {
+      enable = true;
+      extraArgs = "--keep 10 --keep-since 30d";
+    };
   };
   # Flake-only system: no channels. `nix-shell -p` and `nix run nixpkgs#…`
   # still work and use this flake's pinned nixpkgs.
@@ -49,14 +67,21 @@
     pkgs.vial
     # nixd (Emacs/VS Code Nix LSP) keeps two `nixd-attrset-eval` workers alive,
     # each holding a nix-daemon connection with a shared lock on
-    # /nix/var/nix/db/big-lock. A root `nix-instantiate` in nixos-rebuild then
-    # blocks on that lock for minutes. Kill the workers first; nixd and Eglot
-    # keep running (diagnostics, formatting, go-to-definition), and
-    # `M-x eglot-reconnect` brings back nixpkgs/option completion.
+    # /nix/var/nix/db/big-lock. A root `nix-instantiate` in a rebuild then
+    # blocks on that lock for minutes. Kill the workers first, in both
+    # nixos-rebuild and nh; nixd and Eglot keep running (diagnostics,
+    # formatting, go-to-definition), and `M-x eglot-reconnect` brings back
+    # nixpkgs/option completion.
     (lib.hiPrio (
       pkgs.writeShellScriptBin "nixos-rebuild" ''
-        ${pkgs.procps}/bin/pkill -KILL -f '(^|/)nixd-attrset-eval( |$)' || true
+        ${killNixdWorkers}
         exec ${config.system.build.nixos-rebuild}/bin/nixos-rebuild "$@"
+      ''
+    ))
+    (lib.hiPrio (
+      pkgs.writeShellScriptBin "nh" ''
+        ${killNixdWorkers}
+        exec ${lib.getExe config.programs.nh.package} "$@"
       ''
     ))
   ];
