@@ -46,6 +46,7 @@
   programs.git.enable = true;
   environment.systemPackages = [
     pkgs.vim
+    pkgs.vial
     # nixd (Emacs/VS Code Nix LSP) keeps two `nixd-attrset-eval` workers alive,
     # each holding a nix-daemon connection with a shared lock on
     # /nix/var/nix/db/big-lock. A root `nix-instantiate` in nixos-rebuild then
@@ -59,4 +60,5 @@
       ''
     ))
   ];
+  services.udev.packages = with pkgs; [ vial ];
 }
