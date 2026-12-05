@@ -46,6 +46,8 @@
 
     llm.enable = true;
 
+    cad.enable = true; # FreeCAD, Bambu Studio
+
     dev = {
       emacs.enable = true;
       vscode.enable = true;

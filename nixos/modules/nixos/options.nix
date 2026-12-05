@@ -68,6 +68,8 @@ in
       };
     };
 
+    cad.enable = mkEnableOption "3D modelling and printing: FreeCAD, Bambu Studio, AppImage support (Rotatrix app)";
+
     llm.enable = mkEnableOption "Ollama on the GPU (ROCm) for local LLMs, on localhost:11434";
 
     dev = {

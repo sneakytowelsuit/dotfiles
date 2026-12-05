@@ -20,6 +20,7 @@
     ./keyboard.nix
     ./kdeconnect.nix
     ./gaming.nix
+    ./cad.nix
     ./llm.nix
   ];
 }
