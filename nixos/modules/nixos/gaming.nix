@@ -5,7 +5,7 @@
 # Per game, in Steam → Properties → General → Launch Options, or declared in
 # the host with `dotfiles.gaming.steam.launchOptions`:
 #   gamemoderun %command%            CPU governor to performance, X3D-friendly niceness
-#   mangohud %command%               FPS/frametime/temps overlay (Shift+F12 toggles)
+#   mangohud %command%               MangoHud for an OpenGL game (Vulkan/Proton games get it already)
 #   gamescope -f -W 2560 -H 1440 -r 165 -- %command%
 #                                    run inside Gamescope (fixes odd fullscreen/HDR games)
 #   PROTON_ENABLE_WAYLAND=1 %command%   Proton-GE's native Wayland driver
@@ -26,6 +26,12 @@ in
     (lib.mkIf cfg.enable {
       programs.steam = {
         enable = true;
+        # MANGOHUD=1 on Steam, so every game it starts shows the MangoHud
+        # overlay (Vulkan: all Proton games and native Vulkan ones; OpenGL
+        # games still need `mangohud %command%`). Shift+F12 toggles it.
+        package = pkgs.steam.override { extraEnv.MANGOHUD = true; };
+        # MangoHud inside Steam's sandbox, where the games can find it.
+        extraPackages = [ pkgs.mangohud ];
         # Proton-GE, kept up to date by nixpkgs (no ProtonUp needed).
         extraCompatPackages = [ pkgs.proton-ge-bin ];
         # Firewall: stream to/from other Steam clients and copy game files

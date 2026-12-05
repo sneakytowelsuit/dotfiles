@@ -55,6 +55,17 @@ in
           modules/home/gaming.nix.
         '';
       };
+
+      steam.defaultLaunchOptions = mkOption {
+        type = types.str;
+        default = "";
+        example = "gamemoderun %command%";
+        description = ''
+          Launch options for every installed game that has no entry in
+          steam.launchOptions and nothing set in Steam itself. Changing it
+          updates the games that had the old default; "" clears them.
+        '';
+      };
     };
 
     llm.enable = mkEnableOption "Ollama on the GPU (ROCm) for local LLMs, on localhost:11434";

@@ -5,7 +5,8 @@
 # rewrites whenever it exits. There's no Steam setting to point elsewhere, so
 # on each rebuild `steam-apply-launch-options` edits that file in place with
 # the options from `dotfiles.gaming.steam.launchOptions` (set in the host's
-# default.nix). It:
+# default.nix), and `steam.defaultLaunchOptions` for every other installed
+# game whose options are empty. It:
 #   - only touches the games listed (other games keep what you set in Steam),
 #   - clears options for games you remove from the list,
 #   - does nothing while Steam is running (Steam would overwrite the edit on
@@ -22,7 +23,12 @@
 let
   cfg = osConfig.dotfiles.gaming;
 
-  options = pkgs.writeText "steam-launch-options.json" (builtins.toJSON cfg.steam.launchOptions);
+  options = pkgs.writeText "steam-launch-options.json" (
+    builtins.toJSON {
+      perGame = cfg.steam.launchOptions;
+      default = cfg.steam.defaultLaunchOptions;
+    }
+  );
 
   apply = pkgs.writers.writePython3 "steam-apply-launch-options-py" {
     libraries = [ pkgs.python3Packages.vdf ];

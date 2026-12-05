@@ -34,10 +34,14 @@
       # modules/home/gaming.nix. Examples:
       steam.launchOptions = {
         # "1245620" = "gamemoderun %command%"; # Elden Ring
-        # "1091500" = "mangohud gamemoderun %command%"; # Cyberpunk 2077
+        # "1091500" = "PROTON_ENABLE_WAYLAND=1 %command%"; # Cyberpunk 2077
         # "1086940" = "PROTON_ENABLE_WAYLAND=1 gamemoderun %command%"; # Baldur's Gate 3
         # "730" = "gamescope -f -W 2560 -H 1440 -r 165 -- %command%"; # Counter-Strike 2
       };
+
+      # Every other installed game runs with GameMode. MangoHUD is already on
+      # for all games (modules/nixos/gaming.nix), so no `mangohud` here.
+      steam.defaultLaunchOptions = "gamemoderun %command%";
     };
 
     llm.enable = true;
