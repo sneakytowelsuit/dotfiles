@@ -21,7 +21,7 @@
     keyboard.capsEscCtrl.enable = true;
     kdeconnect.enable = true;
 
-    cad.enable = true; # FreeCAD, Bambu Studio
+    cad.enable = true; # FreeCAD, SolidCraft (+ MCP for Claude Code), Bambu Studio
 
     dev = {
       emacs.enable = true;

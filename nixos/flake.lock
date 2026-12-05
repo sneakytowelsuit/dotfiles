@@ -181,7 +181,28 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs",
         "plasma-manager": "plasma-manager",
+        "solidcraft": "solidcraft",
         "zen-browser": "zen-browser"
+      }
+    },
+    "solidcraft": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796505753,
+        "narHash": "sha256-CHfRjOuMAb4LJH28F2JHo57HyCbUWU6sBwPPc10BGoU=",
+        "owner": "tangency-labs",
+        "repo": "solidcraft",
+        "rev": "63a4b9bcafd7f6fd2bf7833e4238d381f863c8b7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tangency-labs",
+        "repo": "solidcraft",
+        "type": "github"
       }
     },
     "zen-browser": {

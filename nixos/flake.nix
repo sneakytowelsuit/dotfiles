@@ -30,6 +30,14 @@
       };
     };
 
+    # SolidCraft: Rust parametric CAD, with its own MCP server
+    # (modules/nixos/cad.nix, modules/home/cad.nix). Not in nixpkgs; built
+    # from source against our nixpkgs, so its first build takes a while.
+    solidcraft = {
+      url = "github:tangency-labs/solidcraft";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs = {

@@ -5,11 +5,17 @@
 # trackball's Linux app has a FreeCAD integration (and Blender and Onshape,
 # which runs in the browser and is the most SolidWorks-like of all).
 #
+# SolidCraft: a young Rust parametric CAD app (feels closer to SolidWorks than
+# FreeCAD, but "early but usable for simple parts"). Built from source from its
+# own flake (flake.nix input `solidcraft`). Its MCP server for Claude Code is set
+# up in modules/home/cad.nix. The Rotatrix app doesn't support it (yet).
+#
 # Bambu Studio: slicer for the Bambu printer. On first start it downloads
 # Bambu's closed-source network plugin into ~/.config/BambuStudio (needed for
 # cloud and LAN printing); accept that prompt.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -19,6 +25,7 @@ lib.mkIf config.dotfiles.cad.enable {
   environment.systemPackages = with pkgs; [
     freecad
     bambu-studio
+    inputs.solidcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft
   ];
 
   # The Rotatrix app ships as an AppImage. With binfmt, an AppImage runs like
