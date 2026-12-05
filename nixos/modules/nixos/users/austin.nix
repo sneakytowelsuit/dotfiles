@@ -43,6 +43,9 @@
     extraSpecialArgs = { inherit inputs; };
     # Move pre-existing files aside instead of failing activation.
     backupFileExtension = "backup";
+    # ...and replace an older backup rather than failing on it: an app that
+    # rewrites a managed file would otherwise break every later activation.
+    overwriteBackup = true;
     # plasma-manager's options (programs.plasma.*); modules/home/plasma.nix
     # uses them only on Plasma hosts.
     sharedModules = [ inputs.plasma-manager.homeModules.plasma-manager ];

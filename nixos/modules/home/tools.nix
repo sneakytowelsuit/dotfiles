@@ -41,5 +41,8 @@
     lsof # who has this file or port open
     psmisc # killall, fuser, pstree
     dnsutils # dig, nslookup
+
+    # Clipboard from the terminal (Wayland): `cmd | wl-copy`, `wl-paste > file`
+    wl-clipboard
   ];
 }
