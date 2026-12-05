@@ -5,7 +5,9 @@
 # tap from a hold, so keyd does it: a small daemon that reads the keyboard
 # before any desktop sees it and passes on a remapped virtual keyboard.
 # Because it sits underneath, the desktops need no remapping of their own.
-{
+{ config, lib, ... }:
+
+lib.mkIf config.dotfiles.keyboard.capsEscCtrl.enable {
   services.xserver.xkb = {
     layout = "us";
     variant = "";

@@ -1,6 +1,11 @@
 # Mouseless: keyboard-driven mouse control. Config lives in ./mouseless/config.yaml.
 # Needs the user in the `input` and `uinput` groups (see ../nixos/users/austin.nix).
-{ pkgs, ... }:
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 let
   # Mouseless takes device paths, but keyd's virtual keyboard gets a different
@@ -19,7 +24,7 @@ let
     exec ${pkgs.mouseless}/bin/mouseless --config "$cfg"
   '';
 in
-{
+lib.mkIf osConfig.dotfiles.apps.mouseless.enable {
   home.packages = [ pkgs.mouseless ];
 
   xdg.configFile."mouseless/config.yaml".source = ./mouseless/config.yaml;

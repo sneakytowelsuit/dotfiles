@@ -21,6 +21,15 @@
       inputs.nixpkgs.follows = "";
     };
 
+    # Declarative KDE Plasma settings for Home Manager (modules/home/plasma.nix).
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+      };
+    };
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs = {
@@ -48,7 +57,8 @@
     in
     {
       nixosConfigurations = {
-        framework = mkHost "framework";
+        framework = mkHost "framework"; # Framework Laptop 13 Pro
+        battlestation = mkHost "battlestation"; # gaming desktop
       };
 
       # Packages this repo defines itself (pkgs/<name>/package.nix). The overlay

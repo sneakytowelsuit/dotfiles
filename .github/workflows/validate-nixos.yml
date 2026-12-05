@@ -17,6 +17,11 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [framework, battlestation]
+    name: Validate ${{ matrix.host }}
     defaults:
       run:
         working-directory: nixos
@@ -24,4 +29,4 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
       - name: Evaluate the system
-        run: nix build .#nixosConfigurations.framework.config.system.build.toplevel --dry-run
+        run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel --dry-run

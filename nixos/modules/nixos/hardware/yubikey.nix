@@ -3,9 +3,14 @@
 #
 # One-time setup per machine (the key requires its FIDO2 PIN):
 #   pamu2fcfg -N > ~/.config/Yubico/u2f_keys
-{ pkgs, ... }:
-
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+lib.mkIf config.dotfiles.hardware.yubikey.enable {
   security.pam.u2f = {
     enable = true;
     settings.cue = true; # print "Please touch the device" when waiting

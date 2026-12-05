@@ -1,6 +1,12 @@
 # The `austin` account and its Home Manager configuration.
 # Import this from any host that austin should be able to log into.
-{ inputs, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
@@ -9,10 +15,12 @@
     isNormalUser = true;
     description = "Austin";
     extraGroups = [
-      "input" # mouseless reads keyboards via evdev
       "networkmanager"
-      "uinput" # ...and emits events through /dev/uinput
       "wheel"
+    ]
+    ++ lib.optionals config.dotfiles.apps.mouseless.enable [
+      "input" # mouseless reads keyboards via evdev
+      "uinput" # ...and emits events through /dev/uinput
     ];
     shell = pkgs.zsh;
     # Keep the user's systemd services running after logout, so herdr-core's
@@ -21,7 +29,7 @@
     linger = true;
   };
 
-  hardware.uinput.enable = true;
+  hardware.uinput.enable = lib.mkIf config.dotfiles.apps.mouseless.enable true;
 
   # Needed for a login shell: registers zsh in /etc/shells and sets up
   # system-wide completion. The interactive config is in modules/home/zsh.nix.
@@ -35,6 +43,9 @@
     extraSpecialArgs = { inherit inputs; };
     # Move pre-existing files aside instead of failing activation.
     backupFileExtension = "backup";
+    # plasma-manager's options (programs.plasma.*); modules/home/plasma.nix
+    # uses them only on Plasma hosts.
+    sharedModules = [ inputs.plasma-manager.homeModules.plasma-manager ];
     users.austin = import ../../home;
   };
 }

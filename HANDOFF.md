@@ -21,19 +21,28 @@ Written 2026-11-12 at commit `30bdca6`; updated 2026-11-14 after the terminal, H
 - Auth: YubiKey (FIDO2 PIN + touch), then fingerprint, then password, for sudo, polkit and login.
 - Everything below was applied, tested after logout/login, and merged to `main`.
 
+Second machine (added 2026-12-04, **not yet applied on hardware**):
+
+- **battlestation**: gaming desktop, Ryzen 9 9950X3D, Radeon RX 9070 XT (16 GB), 64 GB DDR5-6400. Fresh NixOS **26.11** install (stateVersions `26.11`).
+- KDE **Plasma 6** on **SDDM** (password login), configured through plasma-manager (`modules/home/plasma.nix`). No Hyprland, GNOME, YubiKey, fingerprint, keyd or Mouseless.
+- Gaming (`modules/nixos/gaming.nix`): Steam + Proton-GE, Gamescope (also a "Steam (Gamescope)" login session), GameMode, MangoHud, controller udev rules, emulators. Steam launch options are declared in the host (`dotfiles.gaming.steam.launchOptions`) and written into Steam's `localconfig.vdf` by `modules/home/steam-launch-options.py` while Steam is closed.
+- Ollama on ROCm (`modules/nixos/llm.nix`); AMD CPU/GPU tuning in `modules/nixos/hardware/`.
+- Its `hardware-configuration.nix` in the repo starts as a placeholder; the setup steps are in `nixos/README.md` ("Setting up battlestation").
+
 ## Repository layout (NixOS part)
 
 ```
-nixos/flake.nix              inputs + mkHost helper; `framework = mkHost "framework";`
-nixos/hosts/framework/       machine-specific: hardware, boot, NPU, fprintd, stateVersions
-nixos/modules/nixos/         base.nix, desktop.nix (shared: GDM, sound, printing), gnome.nix, hyprland.nix,
-                             keyboard.nix (keyd), yubikey.nix, kdeconnect.nix, users/austin.nix
-nixos/modules/home/          Home Manager: shell.nix, git.nix, emacs.nix + doom/, vscode.nix, agents.nix, kdeconnect.nix, tools.nix, cursor.nix,
-                             terminal.nix, hyprland.nix + hypr/*.lua
-nixos/pkgs/                  packages this repo defines (herdr-app), added to pkgs via overlays.default
-herdr-dungeon-crawler/       the Dungeon Crawler Carl Herdr layout (also a Herdr gallery layout); not managed by Nix (install by hand on each machine)
-.luarc.json (repo root)      points lua-language-server at Hyprland's stubs (~/.config/hypr/stubs)
+nixos/flake.nix              inputs + mkHost helper; `framework` and `battlestation`
+nixos/hosts/<name>/          machine-specific: hardware, boot, stateVersions, and the `dotfiles.*` switches
+nixos/modules/nixos/         system modules, all imported by default.nix, each gated by a switch in options.nix:
+                             base, users/austin, desktop/{common,gnome,hyprland,plasma}, hardware/{yubikey,amd-cpu,amd-gpu},
+                             keyboard (keyd), kdeconnect, gaming, llm
+nixos/modules/home/          Home Manager, gated by the same switches via `osConfig.dotfiles`: shell, git, tools, terminal,
+                             cursor (always); emacs + doom/, vscode, agents, bitwarden, communication, mouseless,
+                             kdeconnect, hyprland + hypr/*.lua, plasma, gaming (+ steam-launch-options.py)
 ```
+
+**Slices:** every module is imported on every host and adds nothing until the host turns its `dotfiles.*` switch on (declared in `modules/nixos/options.nix`). Add new features the same way rather than importing files per host.
 
 Flake inputs: nixpkgs (nixos-unstable), nixos-hardware, home-manager (master), nix-doom-emacs-unstraightened, zen-browser. Home Manager runs as a NixOS module (`useGlobalPkgs`, `useUserPackages`, `backupFileExtension = "backup"`). `inputs` is passed to modules through `specialArgs` / `extraSpecialArgs`.
 
@@ -43,11 +52,12 @@ Flake inputs: nixpkgs (nixos-unstable), nixos-hardware, home-manager (master), n
 2. Edit, then `git add` any **new** files: flakes only see files git tracks.
 3. Run `nix fmt` (nixfmt-tree) in `nixos/`.
 4. **Verify before asking Austin to switch:**
-   - `nix eval --json .#nixosConfigurations.framework.config.warnings` and `…config.home-manager.users.austin.warnings` should both be `[]`.
-   - `nix build --no-link --print-out-paths .#nixosConfigurations.framework.config.system.build.toplevel`
+   - For each host (`framework`, `battlestation`): `nix eval --json .#nixosConfigurations.<host>.config.warnings` and `…config.home-manager.users.austin.warnings` should both be `[]`.
+   - `nix build --no-link --print-out-paths .#nixosConfigurations.<host>.config.system.build.toplevel` (battlestation builds anywhere; only switching to it is blocked while its hardware config is the placeholder)
    - `nix store diff-closures /run/current-system <out>` shows what will change.
-5. **The agent cannot run `sudo`:** it needs Austin's password, YubiKey or fingerprint. Ask him to run `! sudo nixos-rebuild switch`. `/etc/nixos` is a symlink to `~/Development/dotfiles/nixos`, so the bare command builds this repo's `framework` configuration, chosen by hostname. The explicit `--flake ~/Development/dotfiles/nixos#framework` form also works.
-6. Commit messages end with a `Co-Authored-By` line. git identity is set by Home Manager (`modules/home/git.nix`).
+5. **nh** (`programs.nh` in `base.nix`) is the friendlier way to rebuild: `nh os switch` (flake path preset, asks for sudo itself, shows package changes). Both `nh` and `nixos-rebuild` are wrapped to kill nixd's lock-holding workers first. GC is `programs.nh.clean` (keep 10 generations / 30 days), not `nix.gc`.
+6. **The agent cannot run `sudo`:** it needs Austin's password, YubiKey or fingerprint. Ask him to run `! sudo nixos-rebuild switch`. `/etc/nixos` is a symlink to `~/Development/dotfiles/nixos`, so the bare command builds this repo's `framework` configuration, chosen by hostname. The explicit `--flake ~/Development/dotfiles/nixos#framework` form also works.
+7. Commit messages end with a `Co-Authored-By` line. git identity is set by Home Manager (`modules/home/git.nix`).
 
 ## What happened (in order)
 
