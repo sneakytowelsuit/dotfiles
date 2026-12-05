@@ -46,7 +46,7 @@
 
     llm.enable = true;
 
-    cad.enable = true; # FreeCAD, Bambu Studio
+    cad.enable = true; # FreeCAD (+ MCP for Claude Code), Bambu Studio
 
     dev = {
       emacs.enable = true;

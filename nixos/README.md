@@ -67,6 +67,7 @@ modules/nixos/            system modules; default.nix imports all of them
   kdeconnect.nix            KDE Connect firewall ports
   gaming.nix                Steam, Proton-GE, Gamescope, GameMode, MangoHud, emulators
   llm.nix                   Ollama on ROCm
+  cad.nix                   FreeCAD, Bambu Studio, AppImage support
 modules/home/             austin's Home Manager config; each module turns on
                           from the same switches (read as `osConfig.dotfiles`)
   shell.nix, git.nix, tools.nix, terminal.nix, cursor.nix   on everywhere
@@ -76,6 +77,8 @@ modules/home/             austin's Home Manager config; each module turns on
   plasma.nix                Plasma settings through plasma-manager
   kdeconnect.nix            KDE Connect daemon and tray icon (not on Plasma: it has its own)
   gaming.nix                Steam launch options from Nix (steam-launch-options.py)
+  cad.nix                   FreeCAD MCP addon, and the `freecad` MCP server for Claude Code
+pkgs/                     packages this repo builds itself (herdr-app, freecad-mcp)
 ```
 
 ### Slices: how a host picks what it gets

@@ -68,7 +68,7 @@ in
       };
     };
 
-    cad.enable = mkEnableOption "3D modelling and printing: FreeCAD, Bambu Studio, AppImage support (Rotatrix app)";
+    cad.enable = mkEnableOption "3D modelling and printing: FreeCAD (with the FreeCAD MCP addon, wired into Claude Code when dev.agents is on), Bambu Studio, AppImage support (Rotatrix app)";
 
     llm.enable = mkEnableOption "Ollama on the GPU (ROCm) for local LLMs, on localhost:11434";
 
