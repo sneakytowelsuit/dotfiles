@@ -68,7 +68,48 @@ in
       };
     };
 
-    cad.enable = mkEnableOption "3D modelling and printing: FreeCAD and SolidCraft (both wired into Claude Code over MCP when dev.agents is on), Bambu Studio, AppImage support (Rotatrix app)";
+    cad = {
+      enable = mkEnableOption "3D modelling and printing: FreeCAD and SolidCraft (both wired into Claude Code over MCP when dev.agents is on), Bambu Studio, AppImage support";
+
+      # Rotatrix trackball app. Its download URL carries the license key, so
+      # the key lives only in Bitwarden: `rotatrix-fetch` (run by hand, in a
+      # terminal) downloads the AppImage into the Nix store, and the build
+      # takes it from there by hash. See pkgs/rotatrix/.
+      rotatrix = {
+        enable = mkEnableOption "the `rotatrix-fetch` downloader, and the Rotatrix app once `hash` is set";
+
+        version = mkOption {
+          type = types.str;
+          example = "1.2.0";
+          description = "Rotatrix app version to download and install.";
+        };
+
+        url = mkOption {
+          type = types.str;
+          example = "https://example.com/download/@VERSION@/linux?key=@KEY@";
+          description = ''
+            Download URL with `@KEY@` where the license key goes (and
+            `@VERSION@` for the version, if the URL has one). Holds no secret.
+          '';
+        };
+
+        hash = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+          description = ''
+            SRI hash of the AppImage, as `rotatrix-fetch` prints it. The app
+            is installed only once this is set.
+          '';
+        };
+
+        bitwardenItem = mkOption {
+          type = types.str;
+          default = "Rotatrix";
+          description = "Bitwarden item whose password field is the license key.";
+        };
+      };
+    };
 
     llm.enable = mkEnableOption "Ollama on the GPU (ROCm) for local LLMs, on localhost:11434";
 

@@ -21,16 +21,47 @@
   ...
 }:
 
+let
+  rotatrix = config.dotfiles.cad.rotatrix;
+in
 lib.mkIf config.dotfiles.cad.enable {
-  environment.systemPackages = with pkgs; [
-    freecad
-    bambu-studio
-    inputs.solidcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft
+  environment.systemPackages =
+    (with pkgs; [
+      freecad
+      bambu-studio
+    ])
+    ++ [ inputs.solidcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft ]
+    # Rotatrix: `rotatrix-fetch` downloads the AppImage with the license key
+    # from Bitwarden; the app installs once its hash is in the config.
+    ++ lib.optionals rotatrix.enable (
+      [
+        (pkgs.callPackage ../../pkgs/rotatrix/fetch.nix {
+          inherit (rotatrix)
+            version
+            url
+            bitwardenItem
+            hash
+            ;
+        })
+      ]
+      ++ lib.optional (rotatrix.hash != null) (
+        pkgs.callPackage ../../pkgs/rotatrix/package.nix { inherit (rotatrix) version hash; }
+      )
+    );
+
+  assertions = [
+    {
+      assertion = rotatrix.enable -> config.dotfiles.apps.bitwarden.enable;
+      message = "dotfiles.cad.rotatrix needs dotfiles.apps.bitwarden for the license key.";
+    }
+    {
+      assertion = rotatrix.enable -> lib.hasInfix "@KEY@" rotatrix.url;
+      message = "dotfiles.cad.rotatrix.url needs @KEY@ where the license key goes.";
+    }
   ];
 
-  # The Rotatrix app ships as an AppImage. With binfmt, an AppImage runs like
-  # any program (`chmod +x Rotatrix*.AppImage && ./Rotatrix*.AppImage`);
-  # `appimage-run <file>` also works.
+  # Other AppImages run like any program with binfmt
+  # (`chmod +x foo.AppImage && ./foo.AppImage`); `appimage-run <file>` also works.
   programs.appimage = {
     enable = true;
     binfmt = true;
