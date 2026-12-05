@@ -29,6 +29,7 @@ in
       amdCpu.enable = mkEnableOption "AMD Ryzen tuning (microcode, P-State, X3D V-Cache preference)";
       amdGpu.enable = mkEnableOption "AMD Radeon graphics: early KMS, Vulkan/OpenGL incl. 32-bit, ROCm/OpenCL, monitoring tools";
       yubikey.enable = mkEnableOption "YubiKey (FIDO2) for sudo, polkit and login";
+      rgb.enable = mkEnableOption "OpenRGB: Control ARGB Lighting";
     };
 
     keyboard.capsEscCtrl.enable = mkEnableOption "keyd: Caps Lock is Escape on tap and Control on hold";

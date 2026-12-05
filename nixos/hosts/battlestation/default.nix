@@ -20,6 +20,7 @@
     hardware = {
       amdCpu.enable = true;
       amdGpu.enable = true;
+      rgb.enable = true;
     };
     kdeconnect.enable = true;
 

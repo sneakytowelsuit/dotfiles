@@ -15,6 +15,7 @@
     ./hardware/amd-cpu.nix
     ./hardware/amd-gpu.nix
     ./hardware/yubikey.nix
+    ./hardware/rgb.nix
 
     ./keyboard.nix
     ./kdeconnect.nix
