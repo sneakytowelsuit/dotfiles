@@ -84,6 +84,7 @@ in
         exec ${lib.getExe config.programs.nh.package} "$@"
       ''
     ))
+    pkgs.kdePackages.partitionmanager
   ];
   services.udev.packages = with pkgs; [ vial ];
 }
