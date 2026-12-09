@@ -21,7 +21,7 @@
     keyboard.capsEscCtrl.enable = true;
     kdeconnect.enable = true;
 
-    cad.enable = true; # FreeCAD, SolidCraft (+ MCP for Claude Code), Bambu Studio
+    cad.enable = false; # FreeCAD, SolidCraft (+ MCP for Claude Code), Bambu Studio
 
     dev = {
       emacs.enable = true;
@@ -35,7 +35,7 @@
       mouseless.enable = true;
     };
 
-    cursor.size = 10; # the panel runs at 2x
+    cursor.size = 14; # the panel runs at 2x
   };
 
   boot.loader.systemd-boot = {
