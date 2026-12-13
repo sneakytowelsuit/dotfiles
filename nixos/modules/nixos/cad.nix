@@ -10,6 +10,8 @@
 # own flake (flake.nix input `solidcraft`). Its MCP server for Claude Code is set
 # up in modules/home/cad.nix. The Rotatrix app doesn't support it (yet).
 #
+# SpaceMouse: see hardware.spacenavd below.
+#
 # Bambu Studio: slicer for the Bambu printer. On first start it downloads
 # Bambu's closed-source network plugin into ~/.config/BambuStudio (needed for
 # cloud and LAN printing); accept that prompt.
@@ -59,6 +61,12 @@ lib.mkIf config.dotfiles.cad.enable {
       message = "dotfiles.cad.rotatrix.url needs @KEY@ where the license key goes.";
     }
   ];
+
+  # 3Dconnexion SpaceMouse: spacenavd reads the device and serves it over a
+  # socket; FreeCAD (built with libspnav) picks it up from there. In FreeCAD,
+  # tune it under Preferences > Display > Navigation (or the 3Dconnexion
+  # buttons dialog). SolidCraft has no SpaceMouse support as of 0.62.
+  hardware.spacenavd.enable = true;
 
   # Other AppImages run like any program with binfmt
   # (`chmod +x foo.AppImage && ./foo.AppImage`); `appimage-run <file>` also works.

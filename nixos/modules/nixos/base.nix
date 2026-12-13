@@ -86,5 +86,15 @@ in
     ))
     pkgs.kdePackages.partitionmanager
   ];
-  services.udev.packages = with pkgs; [ vial ];
+  # ZMK keyboards (Totemist/TOTEM): let the logged-in user open the serial
+  # (ZMK Studio over Web Serial) and hidraw nodes without root/dialout.
+  # Must be a rules file sorted before 73-seat-late.rules, so it goes through
+  # services.udev.packages rather than extraRules (99-local.rules is too late).
+  services.udev.packages = [
+    pkgs.vial
+    (pkgs.writeTextDir "lib/udev/rules.d/70-zmk-keyboard.rules" ''
+      SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="615e", TAG+="uaccess"
+      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="615e", TAG+="uaccess"
+    '')
+  ];
 }
