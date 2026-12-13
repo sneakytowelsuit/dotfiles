@@ -23,6 +23,7 @@
       rgb.enable = true;
     };
     kdeconnect.enable = true;
+    tailscale.enable = true;
 
     gaming = {
       enable = true;

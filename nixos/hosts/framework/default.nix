@@ -20,6 +20,7 @@
     hardware.yubikey.enable = true;
     keyboard.capsEscCtrl.enable = true;
     kdeconnect.enable = true;
+    tailscale.enable = true;
 
     cad.enable = false; # FreeCAD, SolidCraft (+ MCP for Claude Code), Bambu Studio
 

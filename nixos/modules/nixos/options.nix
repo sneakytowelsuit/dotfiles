@@ -35,6 +35,8 @@ in
     keyboard.capsEscCtrl.enable = mkEnableOption "keyd: Caps Lock is Escape on tap and Control on hold";
     kdeconnect.enable = mkEnableOption "KDE Connect (phone pairing; opens TCP/UDP 1714-1764)";
 
+    tailscale.enable = mkEnableOption "Tailscale VPN (after a rebuild, join the tailnet once with `sudo tailscale up`)";
+
     gaming = {
       enable = mkEnableOption "Steam, Proton-GE, Gamescope, GameMode, MangoHud and controller support";
       emulators.enable = mkEnableOption "console emulators (RetroArch and standalone emulators)";

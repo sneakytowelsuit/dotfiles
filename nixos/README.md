@@ -65,6 +65,7 @@ modules/nixos/            system modules; default.nix imports all of them
   hardware/amd-gpu.nix      Radeon: early KMS, 32-bit graphics, OpenCL, GPU monitors
   keyboard.nix              keyd: Caps = Esc on tap, Control on hold
   kdeconnect.nix            KDE Connect firewall ports
+  tailscale.nix             Tailscale daemon and firewall
   gaming.nix                Steam, Proton-GE, Gamescope, GameMode, MangoHud, emulators
   llm.nix                   Ollama on ROCm
   cad.nix                   FreeCAD, SolidCraft, Bambu Studio, AppImage support

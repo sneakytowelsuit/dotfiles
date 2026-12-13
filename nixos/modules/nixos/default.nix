@@ -19,6 +19,7 @@
 
     ./keyboard.nix
     ./kdeconnect.nix
+    ./tailscale.nix
     ./gaming.nix
     ./cad.nix
     ./llm.nix
