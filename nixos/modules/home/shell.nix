@@ -55,6 +55,19 @@
   # Extra completion definitions; zsh finds them through the user profile.
   home.packages = [ pkgs.zsh-completions ];
 
+  # ls replacement; enableZshIntegration aliases ls, ll, la, lt, lla to eza.
+  programs.eza = {
+    enable = true;
+    extraOptions = [ "--all" ]; # show hidden files
+  };
+
+  # File manager; `y` wrapper cd's to the last directory on quit.
+  programs.yazi = {
+    enable = true;
+    enableZshIntegration = true;
+    settings.mgr.show_hidden = true;
+  };
+
   programs.starship.enable = true; # prompt
   programs.fzf = {
     enable = true; # Ctrl-T file picker, used by fzf-tab
