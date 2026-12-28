@@ -16,6 +16,7 @@
 
   # This machine's slices of the repo (all switches: modules/nixos/options.nix).
   dotfiles = {
+    libreoffice = "plasma";
     desktop.plasma.enable = true;
     hardware = {
       amdCpu.enable = true;

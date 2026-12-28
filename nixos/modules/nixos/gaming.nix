@@ -67,6 +67,24 @@ in
       # renice needs the gamemode group.
       users.users.austin.extraGroups = [ "gamemode" ];
 
+      # GameMode's own polkit rule lets the gamemode group run its helpers
+      # without a password, but the policy pins them to the current store
+      # path. gamemoded is a user service that a rebuild doesn't restart, so
+      # after an update the still-running old daemon calls the old helpers,
+      # pkexec sees an unknown program and asks for a password on every game
+      # start and stop. Allow the helpers of any gamemode build instead: the
+      # store is root-owned, so this admits nothing else.
+      security.polkit.extraConfig = ''
+        polkit.addRule(function (action, subject) {
+          if (action.id == "org.freedesktop.policykit.exec" &&
+              subject.isInGroup("gamemode") &&
+              /^\/nix\/store\/[a-z0-9]{32}-gamemode-[^\/]+\/libexec\/(cpugovctl|gpuclockctl|cpucorectl|procsysctl)$/
+                .test(action.lookup("program"))) {
+            return polkit.Result.YES;
+          }
+        });
+      '';
+
       # Controllers: udev rules for Switch Pro, PlayStation, 8BitDo, ... (Steam
       # brings its own for Valve hardware and Xbox pads).
       services.udev.packages = [ pkgs.game-devices-udev-rules ];

@@ -25,6 +25,7 @@
     ./gaming.nix
     ./plasma.nix
     ./cad.nix
+    ./docs.nix
   ];
 
   # Use ~/.config, ~/.local/share, ... for programs that support it.

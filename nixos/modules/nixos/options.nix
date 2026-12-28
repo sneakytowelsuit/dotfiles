@@ -25,6 +25,12 @@ in
       plasma.enable = mkEnableOption "KDE Plasma 6 on the SDDM login screen, configured by plasma-manager";
     };
 
+    libreoffice = mkOption {
+      type = types.enum [ "off" "standard" "plasma" ];
+      default = "off";
+      description = "LibreOffice flavour: \"plasma\" is the Qt/KDE-integrated build, \"standard\" the default GTK build, \"off\" installs neither. One value, so both can never be active.";
+    };
+
     hardware = {
       amdCpu.enable = mkEnableOption "AMD Ryzen tuning (microcode, P-State, X3D V-Cache preference)";
       amdGpu.enable = mkEnableOption "AMD Radeon graphics: early KMS, Vulkan/OpenGL incl. 32-bit, ROCm/OpenCL, monitoring tools";
