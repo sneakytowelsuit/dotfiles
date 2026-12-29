@@ -3,7 +3,7 @@
 # development setup as the laptop.
 # Only what is specific to this machine lives here; shared setup comes from
 # ../../modules, switched on below.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [
@@ -75,6 +75,23 @@
   # Compressed swap in RAM, used before any swap on disk: cheap insurance
   # when a big build, a game and an LLM all want memory at once.
   zramSwap.enable = true;
+
+  # OpenRGB profiles, backed up in ./openrgb. "C" copies a profile only when it
+  # is missing, so they stay editable in the app and a rebuild never overwrites
+  # them. To back up changes (or a new profile, also listed here):
+  #   cp /var/lib/OpenRGB/profiles/*.json ~/Development/dotfiles/nixos/hosts/battlestation/openrgb/
+  systemd.tmpfiles.settings."10-openrgb-profiles" = {
+    "/var/lib/OpenRGB/profiles".d.mode = "0755";
+  }
+  // lib.genAttrs' [ "AllWhite" "Dark" "MatchyMatchy" ] (
+    name:
+    lib.nameValuePair "/var/lib/OpenRGB/profiles/${name}.json" {
+      C = {
+        mode = "0644";
+        argument = "${./openrgb}/${name}.json";
+      };
+    }
+  );
 
   # The releases this machine was first installed with. They are NOT the
   # versions you run and must not be bumped on upgrades: they keep stateful
