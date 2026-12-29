@@ -90,6 +90,16 @@ in
       services.udev.packages = [ pkgs.game-devices-udev-rules ];
       hardware.uinput.enable = true; # Steam Input's virtual controllers
       hardware.bluetooth.enable = true; # wireless pads
+      # Xbox pads over Bluetooth: without it the generic hid-microsoft driver
+      # takes them, with wrong mappings and limited rumble in games.
+      hardware.xpadneo.enable = true;
+      # Without LE privacy, newer Xbox pads see the bond as incomplete and keep
+      # blinking after pairing (xpadneo's troubleshooting guide). If another
+      # device stops pairing, remove these while pairing it.
+      hardware.bluetooth.settings.General = {
+        Privacy = "device";
+        JustWorksRepairing = "confirm";
+      };
 
       environment.systemPackages = [ pkgs.mangohud ]; # in-game overlay: `mangohud %command%`
     })
