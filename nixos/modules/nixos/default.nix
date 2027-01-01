@@ -17,6 +17,7 @@
     ./hardware/yubikey.nix
     ./hardware/rgb.nix
     ./hardware/razer.nix
+    ./hardware/razer-naga-v3-pro.nix # TEMPORARY: see the file for when to remove it
 
     ./keyboard.nix
     ./kdeconnect.nix

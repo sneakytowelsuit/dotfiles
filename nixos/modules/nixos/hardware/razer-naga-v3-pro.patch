@@ -1,0 +1,128 @@
+Local fixes on top of OpenRazer PR #2904 (see razer-naga-v3-pro.nix).
+
+daemon: the PR waits for a sleeping Naga V3 Pro while starting up, and until
+then no other Razer device works either (and systemd may give up on the
+daemon). Wait in a thread instead, and stop waiting if it is unplugged.
+
+driver: remove the PR's new device_last_activity file on disconnect, like the
+others.
+
+diff -ruN a/daemon/openrazer_daemon/daemon.py b/daemon/openrazer_daemon/daemon.py
+--- a/daemon/openrazer_daemon/daemon.py	2026-12-31 22:19:13.348754163 -0800
++++ b/daemon/openrazer_daemon/daemon.py	2026-12-31 22:19:39.851062647 -0800
+@@ -23,10 +23,12 @@
+ import getpass
+ import json
+ import threading
++import types
+ 
+ import openrazer_daemon.hardware
+ from openrazer_daemon.dbus_services.service import DBusService
+ from openrazer_daemon.device import DeviceCollection
++from openrazer_daemon.misc import mouse_monitor
+ from openrazer_daemon.misc.screensaver_monitor import ScreensaverMonitor
+ from openrazer_daemon.misc.autosave_persistence import PersistenceAutoSave
+ 
+@@ -117,6 +119,8 @@
+         self._init_screensaver_monitor()
+ 
+         self._razer_devices = DeviceCollection()
++        # Devices that may be asleep now; run() adds them once they wake up
++        self._sleepy_devices = []
+         self._load_devices(first_run=True)
+ 
+         # Add DBus methods
+@@ -493,6 +497,10 @@
+                         self.logger.critical("Could not access {0}/device_type, file is not owned by plugdev".format(sys_path))
+                         break
+ 
++                    if device_class.WAIT_UNTIL_READY:
++                        self._sleepy_devices.append(types.SimpleNamespace(sys_name=sys_name, sys_path=sys_path))
++                        break
++
+                     razer_device = device_class(device_path=sys_path, device_number=device_number, config=self._config,
+                                                 persistence=self._persistence, testing=self._test_dir is not None,
+                                                 additional_interfaces=sorted(additional_interfaces),
+@@ -516,7 +524,14 @@
+ 
+                     device_number += 1
+ 
+-    def _add_device(self, device):
++    def _add_device_when_ready(self, device, device_name):
++        """
++        Wait (in a thread of its own) for a sleeping device, then add it
++        """
++        mouse_monitor.wait_until_ready(device.sys_path, device_name)
++        self._add_device(device, ready=True)
++
++    def _add_device(self, device, ready=False):
+         """
+         Add device event from udev
+ 
+@@ -532,6 +547,11 @@
+                 continue
+ 
+             if device_class.match(sys_name, sys_path):  # Check it matches sys/ ID format and has device_type file
++                if device_class.WAIT_UNTIL_READY and not ready:
++                    # Don't hold up the other devices until this one wakes up
++                    threading.Thread(target=self._add_device_when_ready, args=(device, device_class.__name__), daemon=True).start()
++                    return
++
+                 self.logger.info('Found valid device.%d: %s', device_number, sys_name)
+                 razer_device = device_class(device_path=sys_path, device_number=device_number, config=self._config,
+                                             persistence=self._persistence, testing=self._test_dir is not None,
+@@ -621,6 +641,9 @@
+         # Start listening for device changes
+         self._udev_observer.start()
+ 
++        for device in self._sleepy_devices:
++            self._add_device(device)
++
+         # Start the mainloop
+         try:
+             self._main_loop.run()
+diff -ruN a/daemon/openrazer_daemon/hardware/device_base.py b/daemon/openrazer_daemon/hardware/device_base.py
+--- a/daemon/openrazer_daemon/hardware/device_base.py	2026-12-31 22:19:13.348595132 -0800
++++ b/daemon/openrazer_daemon/hardware/device_base.py	2026-12-31 22:19:13.365548106 -0800
+@@ -41,6 +41,7 @@
+     DPI_MAX: Optional[int] = None
+     SCROLL_MODE_VERSION: Optional[int] = None
+     DRIVER_MODE = False
++    WAIT_UNTIL_READY = False
+ 
+     WAVE_DIRS = (1, 2)
+ 
+diff -ruN a/daemon/openrazer_daemon/hardware/mouse.py b/daemon/openrazer_daemon/hardware/mouse.py
+--- a/daemon/openrazer_daemon/hardware/mouse.py	2026-12-31 22:19:13.348636582 -0800
++++ b/daemon/openrazer_daemon/hardware/mouse.py	2026-12-31 22:19:13.365651397 -0800
+@@ -1047,6 +1047,7 @@
+     Class for the Razer Naga V3 Pro (Wireless)
+     """
+     USB_PID = 0x00E8
++    WAIT_UNTIL_READY = True
+ 
+     def __init__(self, *args, **kwargs):
+         # Wait for the first input event before doing any hardware I/O.
+diff -ruN a/daemon/openrazer_daemon/misc/mouse_monitor.py b/daemon/openrazer_daemon/misc/mouse_monitor.py
+--- a/daemon/openrazer_daemon/misc/mouse_monitor.py	2026-12-31 22:19:13.348698653 -0800
++++ b/daemon/openrazer_daemon/misc/mouse_monitor.py	2026-12-31 22:19:13.365709508 -0800
+@@ -96,7 +96,7 @@
+     logged_idle = False
+     deadline_timeout = 10.0
+     deadline = None
+-    while True:
++    while os.path.exists(device_path):  # until ready, or unplugged
+         last_activity = _read_last_activity(last_activity_path)
+         if last_activity != NO_ACTIVITY and last_activity < awake_window:
+             if _is_device_serial_ready(device_path):
+diff -ruN a/driver/razermouse_driver.c b/driver/razermouse_driver.c
+--- a/driver/razermouse_driver.c	2026-12-31 22:19:13.349232688 -0800
++++ b/driver/razermouse_driver.c	2026-12-31 22:19:13.366087241 -0800
+@@ -8911,6 +8911,7 @@
+             device_remove_file(&hdev->dev, &dev_attr_charge_status);
+             device_remove_file(&hdev->dev, &dev_attr_charge_low_threshold);
+             device_remove_file(&hdev->dev, &dev_attr_device_idle_time);
++            device_remove_file(&hdev->dev, &dev_attr_device_last_activity);
+ 
+             device_remove_file(&hdev->dev, &dev_attr_logo_led_brightness);
+             device_remove_file(&hdev->dev, &dev_attr_logo_matrix_effect_wave);

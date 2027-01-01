@@ -64,6 +64,7 @@ modules/nixos/            system modules; default.nix imports all of them
   hardware/amd-cpu.nix      Ryzen: microcode, amd-pstate, X3D V-Cache preference
   hardware/amd-gpu.nix      Radeon: early KMS, 32-bit graphics, OpenCL, GPU monitors
   hardware/razer.nix        OpenRazer drivers and daemon, Polychromatic
+  hardware/razer-naga-v3-pro.nix   TEMPORARY: unreleased Naga V3 Pro support; the file says when and how to remove it
   keyboard.nix              keyd: Caps = Esc on tap, Control on hold
   kdeconnect.nix            KDE Connect firewall ports
   tailscale.nix             Tailscale daemon and firewall

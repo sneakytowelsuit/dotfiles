@@ -22,7 +22,7 @@
       amdCpu.enable = true;
       amdGpu.enable = true;
       rgb.enable = true;
-      razer.enable = true; # Viper V3 Pro (OpenRazer 3.12 has no Naga V3 Pro support yet)
+      razer.enable = true; # Viper V3 Pro, and Naga V3 Pro through a temporary patch (razer-naga-v3-pro.nix)
     };
     kdeconnect.enable = true;
     tailscale.enable = true;
