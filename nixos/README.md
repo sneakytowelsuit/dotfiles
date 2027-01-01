@@ -46,7 +46,7 @@ Commit `flake.lock` afterwards; it records the exact versions the system was bui
 | Host | Hardware | Desktop | Slices |
 |---|---|---|---|
 | `framework` | Framework Laptop 13 Pro | Hyprland (+ GNOME fallback), GDM | YubiKey, fingerprint, keyd, Mouseless, KDE Connect, dev, apps |
-| `battlestation` | Ryzen 9 9950X3D, RX 9070 XT, 64 GB | KDE Plasma 6, SDDM | gaming, emulators, Ollama (ROCm), KDE Connect, dev, apps |
+| `battlestation` | Ryzen 9 9950X3D, RX 9070 XT, 64 GB | KDE Plasma 6, SDDM | gaming, emulators, Razer, Ollama (ROCm), KDE Connect, dev, apps |
 
 ## Layout
 
@@ -63,6 +63,7 @@ modules/nixos/            system modules; default.nix imports all of them
   hardware/yubikey.nix      YubiKey for sudo/polkit/login
   hardware/amd-cpu.nix      Ryzen: microcode, amd-pstate, X3D V-Cache preference
   hardware/amd-gpu.nix      Radeon: early KMS, 32-bit graphics, OpenCL, GPU monitors
+  hardware/razer.nix        OpenRazer drivers and daemon, Polychromatic
   keyboard.nix              keyd: Caps = Esc on tap, Control on hold
   kdeconnect.nix            KDE Connect firewall ports
   tailscale.nix             Tailscale daemon and firewall

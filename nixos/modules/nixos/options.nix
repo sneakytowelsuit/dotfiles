@@ -36,6 +36,7 @@ in
       amdGpu.enable = mkEnableOption "AMD Radeon graphics: early KMS, Vulkan/OpenGL incl. 32-bit, ROCm/OpenCL, monitoring tools";
       yubikey.enable = mkEnableOption "YubiKey (FIDO2) for sudo, polkit and login";
       rgb.enable = mkEnableOption "OpenRGB: Control ARGB Lighting";
+      razer.enable = mkEnableOption "Razer devices: OpenRazer drivers and daemon, and the Polychromatic app";
     };
 
     keyboard.capsEscCtrl.enable = mkEnableOption "keyd: Caps Lock is Escape on tap and Control on hold";
