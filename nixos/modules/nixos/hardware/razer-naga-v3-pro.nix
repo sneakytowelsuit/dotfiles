@@ -2,8 +2,9 @@
 #
 # No OpenRazer release supports this mouse yet. Until one does, build OpenRazer
 # from the open pull request https://github.com/openrazer/openrazer/pull/2904
-# (upstream's development branch as of 2026-12-10, plus the mouse), with two
-# small fixes of our own in razer-naga-v3-pro.patch.
+# (upstream's development branch as of 2026-12-10, plus the mouse), with our own
+# fixes for mice that are asleep (this one and the Viper V3 Pro) in
+# razer-naga-v3-pro.patch. The patch explains them.
 #
 # REMOVE THIS once nixpkgs has an OpenRazer release with the mouse in it. A
 # rebuild prints a warning when nixpkgs moves to a newer OpenRazer. To check:
@@ -16,6 +17,9 @@
 # its import in ../default.nix, and the mentions in README.md and
 # hosts/battlestation/default.nix. If it prints nothing, keep all of it and
 # raise `checkedVersion` below.
+#
+# After removing it, open Polychromatic while a mouse is asleep (untouched for
+# 5+ minutes): if it shows no devices, upstream still lacks the sleep fixes.
 #
 # If a new kernel breaks the driver build before then, see whether the pull
 # request has newer commits and update `rev` and `hash`.
@@ -67,11 +71,10 @@ lib.mkIf config.dotfiles.hardware.razer.enable {
     })
   ];
 
-  # The mouse doesn't answer while asleep, and the daemon handles that badly in
-  # two places:
-  # - Unlocking the screen with another mouse would leave the Naga's lights off.
-  #   It turns them off by itself when idle anyway.
+  # Unlocking the screen with the other mouse would leave the Naga's lights off,
+  # because it doesn't answer while asleep. It turns them off by itself when idle
+  # anyway.
   hardware.openrazer.devicesOffOnScreensaver = false;
-  # - Stopping the daemon can hang; don't let that hold up a shutdown.
+  # Giving up on sleeping mice takes a moment; don't let it hold up a shutdown.
   systemd.user.services.openrazer-daemon.serviceConfig.TimeoutStopSec = 10;
 }

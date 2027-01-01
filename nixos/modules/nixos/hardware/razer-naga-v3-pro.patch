@@ -1,15 +1,24 @@
 Local fixes on top of OpenRazer PR #2904 (see razer-naga-v3-pro.nix).
 
-daemon: the PR waits for a sleeping Naga V3 Pro while starting up, and until
-then no other Razer device works either (and systemd may give up on the
-daemon). Wait in a thread instead, and stop waiting if it is unplugged.
+They all concern wireless mice that sleep, here the Naga V3 Pro and the Viper
+V3 Pro. Upstream's development branch reports a sleeping mouse as an error,
+which released versions did not, and neither the daemon nor Polychromatic
+copes with that.
 
-driver: remove the PR's new device_last_activity file on disconnect, like the
-others.
+- Starting up: wait for each of the two mice in a thread of its own, and add it
+  once it is awake and answers reliably. The PR waits for the Naga before
+  anything else works. For this the driver reports the Viper's last activity
+  too, and removes that file again on disconnect.
+- Reading: remember the last values and return them while a mouse sleeps.
+  Otherwise one sleeping mouse makes Polychromatic show no devices at all.
+- Writing: a timeout while setting up or stopping no longer drops the mouse or
+  hangs the daemon.
+- A mouse the daemon hasn't seen before keeps its DPI and polling rate instead
+  of being set to 1800 DPI and 500 Hz.
 
 diff -ruN a/daemon/openrazer_daemon/daemon.py b/daemon/openrazer_daemon/daemon.py
---- a/daemon/openrazer_daemon/daemon.py	2026-12-31 22:19:13.348754163 -0800
-+++ b/daemon/openrazer_daemon/daemon.py	2026-12-31 22:19:39.851062647 -0800
+--- a/daemon/openrazer_daemon/daemon.py
++++ b/daemon/openrazer_daemon/daemon.py
 @@ -23,10 +23,12 @@
  import getpass
  import json
@@ -71,7 +80,17 @@ diff -ruN a/daemon/openrazer_daemon/daemon.py b/daemon/openrazer_daemon/daemon.p
                  self.logger.info('Found valid device.%d: %s', device_number, sys_name)
                  razer_device = device_class(device_path=sys_path, device_number=device_number, config=self._config,
                                              persistence=self._persistence, testing=self._test_dir is not None,
-@@ -621,6 +641,9 @@
+@@ -545,6 +565,9 @@
+                 device_serial = razer_device.get_serial()
+ 
+                 if len(device_serial) > 0:
++                    if device_class.WAIT_UNTIL_READY:
++                        razer_device.read_all_values()
++
+                     # Add Device
+                     self._razer_devices.add(sys_name, device_serial, razer_device)
+                     self.device_added()
+@@ -621,6 +644,9 @@
          # Start listening for device changes
          self._udev_observer.start()
  
@@ -81,9 +100,62 @@ diff -ruN a/daemon/openrazer_daemon/daemon.py b/daemon/openrazer_daemon/daemon.p
          # Start the mainloop
          try:
              self._main_loop.run()
+diff -ruN a/daemon/openrazer_daemon/dbus_services/service.py b/daemon/openrazer_daemon/dbus_services/service.py
+--- a/daemon/openrazer_daemon/dbus_services/service.py
++++ b/daemon/openrazer_daemon/dbus_services/service.py
+@@ -7,6 +7,7 @@
+ # Disable some pylint stuff
+ # pylint: disable=no-member
+ 
++import time
+ import types
+ import dbus
+ import dbus.service
+@@ -31,6 +32,32 @@
+         return types.FunctionType(function_reference.__code__, function_reference.__globals__, name or function_reference.func_name, function_reference.__defaults__, function_reference.__closure__)
+ 
+ 
++def remember_last_value(function, function_name):
++    """
++    Make a getter return its last good value while the device is asleep
++
++    A sleeping wireless device doesn't answer, and applications don't expect
++    getters to fail because of that.
++    """
++    def getter(self):
++        values = self.__dict__.setdefault('_last_values', {})
++        # Each attempt takes a while, so don't ask again right after a timeout
++        asleep = time.monotonic() < self.__dict__.get('_asleep_until', 0)
++        if asleep and function_name in values:
++            return values[function_name]
++        try:
++            values[function_name] = function(self)
++        except TimeoutError:
++            self._asleep_until = time.monotonic() + 3
++            if function_name not in values:
++                raise
++        return values[function_name]
++
++    getter.__name__ = function_name
++    getter.__doc__ = function.__doc__
++    return getter
++
++
+ class DBusService(dbus.service.Object):
+     """
+     DBus Service object
+@@ -84,6 +111,8 @@
+ 
+         # Create a copy of the function so that if its used multiple times it won't affect other instances if the names changed
+         function_deepcopy = copy_func(function, function_name)
++        if function_name.startswith(('get', 'is')) and out_signature and not in_signature:
++            function_deepcopy = remember_last_value(function_deepcopy, function_name)
+         func = dbus.service.method(interface_name, in_signature=in_signature, out_signature=out_signature, byte_arrays=byte_arrays)(function_deepcopy)
+ 
+         # Add method to DBus tables
 diff -ruN a/daemon/openrazer_daemon/hardware/device_base.py b/daemon/openrazer_daemon/hardware/device_base.py
---- a/daemon/openrazer_daemon/hardware/device_base.py	2026-12-31 22:19:13.348595132 -0800
-+++ b/daemon/openrazer_daemon/hardware/device_base.py	2026-12-31 22:19:13.365548106 -0800
+--- a/daemon/openrazer_daemon/hardware/device_base.py
++++ b/daemon/openrazer_daemon/hardware/device_base.py
 @@ -41,6 +41,7 @@
      DPI_MAX: Optional[int] = None
      SCROLL_MODE_VERSION: Optional[int] = None
@@ -92,9 +164,85 @@ diff -ruN a/daemon/openrazer_daemon/hardware/device_base.py b/daemon/openrazer_d
  
      WAVE_DIRS = (1, 2)
  
+@@ -333,13 +334,21 @@
+ 
+         if self.DRIVER_MODE:
+             self.logger.info('Setting device to "driver" mode. Daemon will handle special functionality')
+-            self.set_device_mode(0x03, 0x00)  # Driver mode
++            try:
++                self.set_device_mode(0x03, 0x00)  # Driver mode
++            except OSError:
++                self.logger.exception("Failed to set driver mode!")
+ 
++        if self.WAIT_UNTIL_READY and not self.persistence.has_section(self.storage_name):
++            self._adopt_dpi_poll_rate()
+         self.restore_dpi_poll_rate()
+         self.restore_brightness()
+ 
+         if self.config.getboolean('Startup', "restore_persistence") is True:
+-            self.restore_effect()
++            try:
++                self.restore_effect()
++            except OSError:
++                self.logger.exception("Failed to restore effect!")
+ 
+             # Some devices need setting a second time after encountering Razer Synapse on Windows
+             if self.config.getboolean('Startup', "persistence_dual_boot_quirk") is True:
+@@ -361,6 +370,30 @@
+ 
+         self.notify_observers(tuple(payload))
+ 
++    def _adopt_dpi_poll_rate(self):
++        """
++        Keep the DPI & poll rate a new device already has, not our defaults
++        """
++        try:
++            with open(self.get_driver_path('dpi'), 'r') as driver_file:
++                self.dpi = [int(dpi) for dpi in driver_file.read().strip().split(':')]
++            with open(self.get_driver_path('poll_rate'), 'r') as driver_file:
++                self.poll_rate = int(driver_file.read().strip())
++        except (OSError, ValueError):
++            self.logger.exception("Failed to read DPI and poll rate!")
++
++    def read_all_values(self):
++        """
++        Call every getter once, so that there are values to return while the device sleeps
++        """
++        for interface in list(self._dbus_class_table[self.__class__.__module__ + '.' + self.__class__.__name__].values()):
++            for name, function in list(interface.items()):
++                if name.startswith(('get', 'is')) and function._dbus_out_signature and not function._dbus_in_signature:
++                    try:
++                        function(self)
++                    except Exception:  # pylint: disable=broad-except
++                        self.logger.warning("Failed to read %s", name)
++
+     def restore_dpi_poll_rate(self):
+         """
+         Set the device DPI & poll rate to the saved value
+@@ -1162,7 +1195,10 @@
+         # suspend.
+         if self.DRIVER_MODE:
+             self.logger.info('Setting device back to "driver" mode.')
+-            self.set_device_mode(0x03, 0x00)  # Driver mode
++            try:
++                self.set_device_mode(0x03, 0x00)  # Driver mode
++            except OSError:
++                self.logger.warning("Failed to set driver mode (asleep?)")
+ 
+         self.restore_brightness()
+         self._resume_device()
+@@ -1207,7 +1243,7 @@
+                 # Set back to device mode
+                 try:
+                     self.set_device_mode(0x00, 0x00)  # Device mode
+-                except FileNotFoundError:
++                except OSError:
+                     pass
+ 
+             self._close()
 diff -ruN a/daemon/openrazer_daemon/hardware/mouse.py b/daemon/openrazer_daemon/hardware/mouse.py
---- a/daemon/openrazer_daemon/hardware/mouse.py	2026-12-31 22:19:13.348636582 -0800
-+++ b/daemon/openrazer_daemon/hardware/mouse.py	2026-12-31 22:19:13.365651397 -0800
+--- a/daemon/openrazer_daemon/hardware/mouse.py
++++ b/daemon/openrazer_daemon/hardware/mouse.py
 @@ -1047,6 +1047,7 @@
      Class for the Razer Naga V3 Pro (Wireless)
      """
@@ -103,22 +251,86 @@ diff -ruN a/daemon/openrazer_daemon/hardware/mouse.py b/daemon/openrazer_daemon/
  
      def __init__(self, *args, **kwargs):
          # Wait for the first input event before doing any hardware I/O.
+@@ -2127,6 +2128,7 @@
+     """
+ 
+     USB_PID = 0x00C1
++    WAIT_UNTIL_READY = True
+ 
+     METHODS = RazerViperV3ProWired.METHODS + ['get_hyperpolling_wireless_dongle_indicator_led_mode', 'set_hyperpolling_wireless_dongle_indicator_led_mode']
+ 
 diff -ruN a/daemon/openrazer_daemon/misc/mouse_monitor.py b/daemon/openrazer_daemon/misc/mouse_monitor.py
---- a/daemon/openrazer_daemon/misc/mouse_monitor.py	2026-12-31 22:19:13.348698653 -0800
-+++ b/daemon/openrazer_daemon/misc/mouse_monitor.py	2026-12-31 22:19:13.365709508 -0800
-@@ -96,7 +96,7 @@
+--- a/daemon/openrazer_daemon/misc/mouse_monitor.py
++++ b/daemon/openrazer_daemon/misc/mouse_monitor.py
+@@ -79,9 +79,8 @@
+     Block until the mouse is awake and answers control transfers.
+ 
+     Logs once that the device is idle. Once the driver has seen a recent input
+-    report, polls the device until it answers with real data, giving up after
+-    READY_TIMEOUT seconds of being awake so a device that never returns a
+-    valid serial number still gets initialised.
++    report, polls the device until it answers with real data twice, a second
++    apart: right after waking up it may answer once and then time out again.
+ 
+     :param device_path: Device path
+     :type device_path: str
+@@ -94,18 +93,15 @@
+ 
+     awake_window = 5000
      logged_idle = False
-     deadline_timeout = 10.0
-     deadline = None
+-    deadline_timeout = 10.0
+-    deadline = None
 -    while True:
++    answered = None
 +    while os.path.exists(device_path):  # until ready, or unplugged
          last_activity = _read_last_activity(last_activity_path)
          if last_activity != NO_ACTIVITY and last_activity < awake_window:
-             if _is_device_serial_ready(device_path):
+-            if _is_device_serial_ready(device_path):
+-                return
+-
+-            if deadline is None:
+-                deadline = time.monotonic() + deadline_timeout
+-            elif time.monotonic() >= deadline:
+-                logger.warning("%s is not answering control transfers, initialising anyway", device_name)
++            if not _is_device_serial_ready(device_path):
++                answered = None
++            elif answered is None:
++                answered = time.monotonic()
++            elif time.monotonic() - answered >= 1.0:
+                 return
+ 
+         elif not logged_idle:
+@@ -131,7 +127,7 @@
+ 
+         self._last_sample = None
+         self._idle = False
+-        self._pending_driver_mode = False
++        self._pending_driver_mode = parent.DRIVER_MODE  # again, in case it failed at startup
+         self._idle_time = 0
+         self._idle_time_read = 0.0
+ 
 diff -ruN a/driver/razermouse_driver.c b/driver/razermouse_driver.c
---- a/driver/razermouse_driver.c	2026-12-31 22:19:13.349232688 -0800
-+++ b/driver/razermouse_driver.c	2026-12-31 22:19:13.366087241 -0800
-@@ -8911,6 +8911,7 @@
+--- a/driver/razermouse_driver.c
++++ b/driver/razermouse_driver.c
+@@ -6617,6 +6617,9 @@
+     struct usb_interface *intf = to_usb_interface(hdev->dev.parent);
+     struct razer_mouse_device *rdev = hid_get_drvdata(hdev);
+ 
++    if (hdev->product == USB_DEVICE_ID_RAZER_VIPER_V3_PRO_WIRELESS)
++        razer_note_activity(hdev, rdev, report, intf->cur_altsetting->desc.bInterfaceProtocol, data, size);
++
+     switch (hdev->product) {
+     case USB_DEVICE_ID_RAZER_MAMBA_ELITE:
+     case USB_DEVICE_ID_RAZER_NAGA_2014:
+@@ -7878,6 +7881,7 @@
+             break;
+ 
+         case USB_DEVICE_ID_RAZER_VIPER_V3_PRO_WIRELESS:
++            CREATE_DEVICE_FILE(&hdev->dev, &dev_attr_device_last_activity);
+             CREATE_DEVICE_FILE(&hdev->dev, &dev_attr_hyperpolling_wireless_dongle_indicator_led_mode);
+             fallthrough;
+         case USB_DEVICE_ID_RAZER_ATHERIS_RECEIVER:
+@@ -8911,6 +8915,7 @@
              device_remove_file(&hdev->dev, &dev_attr_charge_status);
              device_remove_file(&hdev->dev, &dev_attr_charge_low_threshold);
              device_remove_file(&hdev->dev, &dev_attr_device_idle_time);
@@ -126,3 +338,11 @@ diff -ruN a/driver/razermouse_driver.c b/driver/razermouse_driver.c
  
              device_remove_file(&hdev->dev, &dev_attr_logo_led_brightness);
              device_remove_file(&hdev->dev, &dev_attr_logo_matrix_effect_wave);
+@@ -9072,6 +9077,7 @@
+             break;
+ 
+         case USB_DEVICE_ID_RAZER_VIPER_V3_PRO_WIRELESS:
++            device_remove_file(&hdev->dev, &dev_attr_device_last_activity);
+             device_remove_file(&hdev->dev, &dev_attr_hyperpolling_wireless_dongle_indicator_led_mode);
+             fallthrough;
+         case USB_DEVICE_ID_RAZER_ATHERIS_RECEIVER:
