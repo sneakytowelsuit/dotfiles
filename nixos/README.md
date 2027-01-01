@@ -79,7 +79,7 @@ modules/home/             austin's Home Manager config; each module turns on
   kdeconnect.nix            KDE Connect daemon and tray icon (not on Plasma: it has its own)
   gaming.nix                Steam launch options from Nix (steam-launch-options.py)
   cad.nix                   FreeCAD MCP addon; `freecad` and `solidcraft` MCP servers for Claude Code
-pkgs/                     packages this repo builds itself (herdr-app, freecad-mcp)
+pkgs/                     packages this repo builds itself (herdr-app, freecad-mcp, blood)
 ```
 
 ### Slices: how a host picks what it gets
@@ -147,6 +147,25 @@ The desktop has a fresh NixOS 26.11 install. The repo's `hosts/battlestation/har
 9. **Check the GPU stack:** `vulkaninfo --summary` (RADV, RX 9070 XT), `clinfo -l`, `amdgpu_top`, and `cat /sys/bus/platform/drivers/amd_x3d_vcache/*/amd_x3d_mode` (should say `cache`).
 10. **Local LLMs:** `ollama pull qwen3:14b && ollama run qwen3:14b`, then `ollama ps` should show `100% GPU`. A 14B model fits the 16 GB of VRAM; ~30B models need a 4-bit quant and spill some layers to the CPU.
 11. **KDE Connect:** pair the phone from the system tray (Plasma's applet).
+
+## Trying Blood
+
+[Blood](https://blood-lang.org) is a pre-alpha systems language, packaged in `pkgs/blood` and offered as a dev shell. No host installs it, so there is nothing to rebuild:
+
+```sh
+nix develop ~/Development/dotfiles/nixos#blood   # a shell with `blood` in it
+blood new hello && cd hello && blood test && blood run
+```
+
+To load it whenever you enter a project, let direnv do it:
+
+```sh
+echo 'use flake ~/Development/dotfiles/nixos#blood' > .envrc && direnv allow
+```
+
+- `blood guide` is the built-in documentation, `blood lsp` the language server.
+- Don't use `blood update` or `blood toolchain install`: they download binaries that don't run on NixOS. Update by changing the version and hash in `pkgs/blood/package.nix`.
+- Not set up: the `ui` library, which needs `wgpu-native` and expects its libraries under `/usr`.
 
 ## Doom Emacs
 

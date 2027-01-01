@@ -75,9 +75,21 @@
       overlays.default = final: _prev: {
         herdr-app = final.callPackage ./pkgs/herdr-app/package.nix { };
         freecad-mcp = final.python3Packages.callPackage ./pkgs/freecad-mcp/package.nix { };
+        blood = final.callPackage ./pkgs/blood/package.nix { };
       };
       packages.x86_64-linux = {
-        inherit (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default) herdr-app freecad-mcp;
+        inherit (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default)
+          herdr-app
+          freecad-mcp
+          blood
+          ;
+      };
+
+      # Shells for trying out languages without installing them on any host:
+      # `nix develop ~/Development/dotfiles/nixos#blood`, or `use flake` with the
+      # same path in a project's .envrc (see README.md, "Trying Blood").
+      devShells.x86_64-linux.blood = nixpkgs.legacyPackages.x86_64-linux.mkShellNoCC {
+        packages = [ self.packages.x86_64-linux.blood ];
       };
 
       # `nix fmt` formats every .nix file in the repo.
